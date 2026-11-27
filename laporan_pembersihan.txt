@@ -1,0 +1,22 @@
+Data belum uji awal  : 1808 baris
+Data lulus uji awal  : 1582 baris
+Plat ganda (belum uji) dibuang       : 0
+Tanggal tidak valid (belum uji)      : 0
+Tanggal tidak valid (lulus uji)      : 0
+Catatan uji ganda (lulus uji) dibuang: 1
+Uji awal disusul uji ulang < 30 hari (diabaikan): 23
+
+Mode label                : riwayat  (batas Sedang/Tinggi = 30 hari)
+Jumlah kendaraan          : 1808
+Kendaraan berlabel        : 324
+Kendaraan tanpa label     : 1484  (tidak aktif: 915; lainnya: 569)
+Aktif kembali (jeda > 365 hari lalu uji): 3  (dikeluarkan dari label: True)
+Sebaran label:
+LABEL
+SEDANG    138
+TINGGI    130
+RENDAH     56
+
+Fitur yang dipakai model: JENIS_PEMILIK, KECAMATAN, STATUS, JENIS_KENDARAAN, BULAN_JATUH_TEMPO
+Data latih : 259 | Data uji : 65 | Jumlah kolom fitur : 32
+Kendaraan belum jatuh tempo (sasaran prediksi): 462

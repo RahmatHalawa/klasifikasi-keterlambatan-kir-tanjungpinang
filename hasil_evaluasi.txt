@@ -1,0 +1,22 @@
+Data berlabel       : 324  (latih 259, uji 65)
+Parameter terbaik   : {'max_depth': 5, 'min_samples_leaf': 5}
+Akurasi (data uji)  : 0.462
+Pembanding          : 0.431  (akurasi bila selalu menebak kelas terbanyak)
+Cross-validation 5x : akurasi 0.361 (+/- 0.070), F1 macro 0.313
+
+Confusion Matrix (baris = kelas sebenarnya, kolom = kelas prediksi)
+        RENDAH  SEDANG  TINGGI
+RENDAH       3       2       6
+SEDANG       3       7      18
+TINGGI       4       2      20
+
+Presisi, Recall, F1 per kelas
+              precision    recall  f1-score   support
+
+      RENDAH       0.30      0.27      0.29        11
+      SEDANG       0.64      0.25      0.36        28
+      TINGGI       0.45      0.77      0.57        26
+
+    accuracy                           0.46        65
+   macro avg       0.46      0.43      0.41        65
+weighted avg       0.51      0.46      0.43        65

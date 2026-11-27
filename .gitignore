@@ -1,0 +1,5 @@
+# data asli dan pemetaan identitas: JANGAN diunggah
+*.xlsx
+pemetaan_PRIVAT.csv
+pemetaan_mentah_PRIVAT.csv
+__pycache__/

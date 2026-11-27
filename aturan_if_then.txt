@@ -1,0 +1,43 @@
+|--- BULAN_JATUH_TEMPO_12 <= 0.50
+|   |--- KECAMATAN_LUAR TANJUNGPINANG <= 0.50
+|   |   |--- BULAN_JATUH_TEMPO_11 <= 0.50
+|   |   |   |--- KECAMATAN_TIDAK DIKETAHUI <= 0.50
+|   |   |   |   |--- JENIS_PEMILIK_BADAN USAHA <= 0.50
+|   |   |   |   |   |--- class: TINGGI
+|   |   |   |   |--- JENIS_PEMILIK_BADAN USAHA >  0.50
+|   |   |   |   |   |--- class: TINGGI
+|   |   |   |--- KECAMATAN_TIDAK DIKETAHUI >  0.50
+|   |   |   |   |--- BULAN_JATUH_TEMPO_3 <= 0.50
+|   |   |   |   |   |--- class: TINGGI
+|   |   |   |   |--- BULAN_JATUH_TEMPO_3 >  0.50
+|   |   |   |   |   |--- class: SEDANG
+|   |   |--- BULAN_JATUH_TEMPO_11 >  0.50
+|   |   |   |--- JENIS_PEMILIK_BADAN USAHA <= 0.50
+|   |   |   |   |--- class: RENDAH
+|   |   |   |--- JENIS_PEMILIK_BADAN USAHA >  0.50
+|   |   |   |   |--- JENIS_KENDARAAN_BOX / BAK TERTUTUP <= 0.50
+|   |   |   |   |   |--- class: SEDANG
+|   |   |   |   |--- JENIS_KENDARAAN_BOX / BAK TERTUTUP >  0.50
+|   |   |   |   |   |--- class: SEDANG
+|   |--- KECAMATAN_LUAR TANJUNGPINANG >  0.50
+|   |   |--- JENIS_KENDARAAN_DUMP TRUCK <= 0.50
+|   |   |   |--- class: SEDANG
+|   |   |--- JENIS_KENDARAAN_DUMP TRUCK >  0.50
+|   |   |   |--- class: RENDAH
+|--- BULAN_JATUH_TEMPO_12 >  0.50
+|   |--- JENIS_KENDARAAN_BAK TERBUKA LAINNYA <= 0.50
+|   |   |--- JENIS_KENDARAAN_PICK UP <= 0.50
+|   |   |   |--- KECAMATAN_TANJUNGPINANG TIMUR <= 0.50
+|   |   |   |   |--- JENIS_KENDARAAN_DOUBLE CABIN <= 0.50
+|   |   |   |   |   |--- class: RENDAH
+|   |   |   |   |--- JENIS_KENDARAAN_DOUBLE CABIN >  0.50
+|   |   |   |   |   |--- class: RENDAH
+|   |   |   |--- KECAMATAN_TANJUNGPINANG TIMUR >  0.50
+|   |   |   |   |--- class: SEDANG
+|   |   |--- JENIS_KENDARAAN_PICK UP >  0.50
+|   |   |   |--- KECAMATAN_BUKIT BESTARI <= 0.50
+|   |   |   |   |--- class: RENDAH
+|   |   |   |--- KECAMATAN_BUKIT BESTARI >  0.50
+|   |   |   |   |--- class: TINGGI
+|   |--- JENIS_KENDARAAN_BAK TERBUKA LAINNYA >  0.50
+|   |   |--- class: TINGGI

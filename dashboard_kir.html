@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dashboard Potensi Keterlambatan Uji KIR</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap">
+  <style>
+    /* warna tema terang. T = tinggi, S = sedang, R = rendah */
+    :root {
+      --bg: #f4f6f7;
+      --card: #fff;
+      --ink: #15252d;
+      --mut: #5b6b73;
+      --line: #d9e0e3;
+      --T: #b3412e;
+      --S: #d49a14;
+      --R: #2c7a68;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      color-scheme: light;
+    }
+
+    /* warna tema gelap, otomatis mengikuti pengaturan perangkat */
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme=light]) {
+        --bg: #10191d;
+        --card: #18252b;
+        --ink: #e7eef0;
+        --mut: #93a5ac;
+        --line: #2b3b42;
+        --T: #e0715c;
+        --S: #e3b13f;
+        --R: #4fb39b;
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme=dark] {
+      --bg: #10191d;
+      --card: #18252b;
+      --ink: #e7eef0;
+      --mut: #93a5ac;
+      --line: #2b3b42;
+      --T: #e0715c;
+      --S: #e3b13f;
+      --R: #4fb39b;
+      color-scheme: dark;
+    }
+
+    /* dasar halaman */
+    html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.55 "IBM Plex Sans", system-ui, sans-serif;
+    }
+    main { max-width: 1040px; margin: 0 auto; padding: 20px 16px 48px; }
+    h1 { font-size: 1.5rem; margin: .2rem 0; }
+    h2 { font-size: 1.05rem; margin: 0 0 4px; }
+    p { margin: .3rem 0; }
+    .mut { color: var(--mut); font-size: .88rem; }
+
+    /* kartu tiap bagian */
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+    section ul { margin: .3rem 0; padding-left: 20px; }
+
+    /* batang besar dan legenda di bagian atas */
+    .hero .big { display: flex; height: 34px; border-radius: 4px; overflow: hidden; margin: 12px 0 8px; }
+    .big i {
+      display: flex;
+      align-items: center;
+      padding-left: 8px;
+      color: #fff;
+      font-style: normal;
+      font-weight: 600;
+      font-size: .85rem;
+    }
+    i.T { background: var(--T); }
+    i.S { background: var(--S); color: var(--ink); }   /* teks gelap di warna kuning supaya terbaca */
+    i.R { background: var(--R); }
+    .leg { display: flex; gap: 16px; flex-wrap: wrap; font-size: .88rem; }
+    .leg b { font-weight: 600; }
+    .warn { border-left: 4px solid var(--S); padding: 6px 12px; margin-top: 12px; background: var(--bg); }
+
+    /* sebaran menurut profil */
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-top: 10px; }
+    .row {
+      display: grid;
+      grid-template-columns: minmax(90px, 38%) 1fr 34px;
+      gap: 8px;
+      align-items: center;
+      margin: 5px 0;
+      font-size: .85rem;
+    }
+    .row b { text-align: right; font-weight: 600; }
+    .sb { display: flex; height: 14px; border-radius: 2px; overflow: hidden; background: var(--line); }
+    .sb i { display: block; }
+
+    /* peta skematik, warna makin pekat bila porsi Tinggi makin besar */
+    .map { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 10px; }
+    .tile {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: color-mix(in srgb, var(--T) calc(var(--p) * .5), var(--card));
+    }
+    .tile span { font-size: .85rem; }
+
+    /* pohon keputusan */
+    .scroll { overflow-x: auto; }
+    .tree ul { list-style: none; margin: 0; padding-left: 22px; border-left: 1px solid var(--line); }
+    .tree li { margin: 6px 0; }
+    .tree em { font-style: normal; font-size: .78rem; color: var(--mut); margin-right: 6px; }
+    .nd {
+      display: inline-block;
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--c);
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: .82rem;
+      vertical-align: top;
+    }
+    .nd small { display: block; color: var(--mut); }
+    details > summary { cursor: pointer; list-style: none; }
+    summary::before { content: "\25B8"; color: var(--mut); margin-right: 6px; }
+    details[open] > summary::before { content: "\25BE"; }
+    summary::-webkit-details-marker { display: none; }
+
+    /* tabel */
+    table { border-collapse: collapse; width: 100%; font-size: .84rem; }
+    th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+    th { font-weight: 600; color: var(--mut); position: sticky; top: 0; background: var(--card); }
+    td.cm { text-align: center; }
+    .pill { padding: 1px 8px; border-radius: 10px; color: #fff; font-size: .78rem; }
+    .pill.S { color: var(--ink); }
+    select {
+      font: inherit;
+      padding: 4px 8px;
+      background: var(--card);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+    }
+    .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; font-size: .88rem; }
+    .kv b { font-weight: 600; }
+  </style>
+</head>
+<body>
+<main>
+
+  <!-- judul -->
+  <header>
+    <h1>Potensi keterlambatan uji KIR, UPT PKB Kota Tanjungpinang</h1>
+    <p class="mut">Hasil model Decision Tree pada 462 kendaraan yang belum jatuh tempo per 15 Oktober 2026.</p>
+  </header>
+
+  <!-- ringkasan: jumlah kendaraan per kelas, arti kelas, dan peringatan -->
+  <section class="hero">
+    <h2>Potensi keterlambatan 462 kendaraan</h2>
+    <div class="big" id="hero"></div>
+    <div class="leg" id="leg"></div>
+    <p class="mut">Rendah: uji pada atau sebelum jatuh tempo. Sedang: terlambat 1 sampai 30 hari. Tinggi: terlambat lebih dari 30 hari (batas 30 hari ditetapkan peneliti).</p>
+    <p class="warn"><b>Baca sebagai indikasi, bukan fakta.</b> Akurasi model pada data uji 0,462, di atas pembanding 0,431, tetapi tetap perlu dibaca hati-hati.</p>
+  </section>
+
+  <!-- sebaran kelas menurut profil kendaraan -->
+  <section>
+    <h2>Sebaran menurut profil</h2>
+    <p class="mut">Setiap batang menunjukkan komposisi Tinggi, Sedang, dan Rendah. Angka di kanan adalah jumlah kendaraan.</p>
+    <div class="grid">
+      <div><h2>Jenis pemilik</h2><div id="pem"></div></div>
+      <div><h2>Kecamatan</h2><div id="kec"></div></div>
+      <div><h2>Jenis kendaraan</h2><div id="jen"></div></div>
+    </div>
+  </section>
+
+  <!-- peta skematik per kecamatan -->
+  <section>
+    <h2>Peta sebaran per kecamatan (skematik)</h2>
+    <p class="mut">Peta skematik tanpa skala: posisi kotak tidak mewakili letak geografis. Makin pekat warna kotak, makin besar porsi kendaraan berkelas Tinggi di kecamatan itu.</p>
+    <div class="map" id="map"></div>
+  </section>
+
+  <!-- pohon keputusan -->
+  <section>
+    <h2>Pohon keputusan (lengkap)</h2>
+    <p class="mut">Klik kotak untuk membuka atau menutup cabang. Ya berarti kondisi di kotak terpenuhi. Angka T, S, R adalah jumlah data latih Tinggi, Sedang, dan Rendah di tiap titik, dan warna tepi menunjukkan kelas terbanyak.</p>
+    <div class="scroll tree" id="tree"></div>
+  </section>
+
+  <!-- kinerja model -->
+  <section>
+    <h2>Kinerja model</h2>
+    <div class="grid">
+      <div>
+        <h2>Atribut paling dominan</h2>
+        <div id="attr"></div>
+      </div>
+      <div>
+        <h2>Confusion Matrix (data uji, 65 kendaraan)</h2>
+        <p class="mut">Baris = kelas sebenarnya, kolom = kelas prediksi.</p>
+        <table>
+          <tr><th>Sebenarnya</th><th>Rendah</th><th>Sedang</th><th>Tinggi</th></tr>
+          <tbody id="cm"></tbody>
+        </table>
+        <div class="kv" style="margin-top:12px">
+          <span>Akurasi uji</span><b>0,462 (pembanding 0,431)</b>
+          <span>Cross-validation</span><b>0,361; F1 macro 0,313</b>
+          <span>Recall R, S, T</span><b>0,27; 0,25; 0,77</b>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- catatan tentang data -->
+  <section>
+    <h2>Catatan data</h2>
+    <ul class="mut">
+      <li>Label dihitung dari keterlambatan pada riwayat uji ulang, jadi hanya kendaraan yang pernah uji ulang yang berlabel dan dipakai melatih model.</li>
+      <li>Uji awal yang disusul uji ulang dalam kurang dari 30 hari dianggap uji yang tidak lulus dan diabaikan saat menghitung keterlambatan.</li>
+      <li>Kendaraan yang lebih dari 365 hari melewati jatuh tempo tanpa uji dianggap tidak aktif (aturan UPT PKB) dan tidak dipakai untuk label.</li>
+      <li>Kendaraan yang paling lama tidak uji kurang terwakili, karena model belajar dari kendaraan yang akhirnya uji ulang.</li>
+    </ul>
+  </section>
+
+  <!-- daftar kendaraan hasil prediksi -->
+  <section>
+    <h2>Daftar kendaraan menurut kelas prediksi</h2>
+    <p class="mut">Seluruh 462 kendaraan, diurutkan dari peluang tertinggi di tiap kelas. Kendaraan ditampilkan dengan kode samaran. Peluang berasal dari titik akhir pohon yang berisi sedikit data, jadi nilai 100% bukan kepastian. Dasar Murni berarti kendaraan tanpa riwayat uji, Silang berarti punya riwayat dan diprediksi dengan cross-validation.</p>
+    <p>
+      <label>Kelas
+        <select id="f">
+          <option value="">Semua</option>
+          <option value="T">Tinggi</option>
+          <option value="S">Sedang</option>
+          <option value="R">Rendah</option>
+        </select>
+      </label>
+      <span class="mut" id="cnt"></span>
+    </p>
+    <div class="scroll" style="max-height:520px;overflow:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Kode</th><th>Kecamatan</th><th>Pemilik</th><th>Status</th><th>Jenis</th>
+            <th>Jatuh tempo</th><th>Kelas</th><th>Peluang</th><th>Dasar</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  // data dari buat_dashboard.py
+  const D = {"tot": {"T": 287, "S": 77, "R": 98}, "pem": {"Badan Usaha": {"T": 114, "S": 44, "R": 45}, "Perorangan": {"T": 173, "S": 33, "R": 53}}, "kec": {"Bukit Bestari": {"T": 77, "S": 4, "R": 31}, "Luar Tanjungpinang": {"T": 1, "S": 15, "R": 7}, "Tanjungpinang Barat": {"T": 33, "S": 0, "R": 13}, "Tanjungpinang Kota": {"T": 15, "S": 0, "R": 11}, "Tanjungpinang Timur": {"T": 154, "S": 23, "R": 29}, "Tidak Diketahui": {"T": 7, "S": 35, "R": 7}}, "jen": {"Bak Terbuka Lainnya": {"T": 41, "S": 13, "R": 7}, "Box / Bak Tertutup": {"T": 111, "S": 26, "R": 30}, "Bus": {"T": 3, "S": 3, "R": 3}, "Double Cabin": {"T": 12, "S": 3, "R": 14}, "Dump Truck": {"T": 8, "S": 3, "R": 3}, "Light Truck": {"T": 32, "S": 8, "R": 8}, "Pick Up": {"T": 78, "S": 21, "R": 32}, "Tangki": {"T": 2, "S": 0, "R": 0}, "Truck": {"T": 0, "S": 0, "R": 1}}, "tree": {"n": 259, "T": 104, "S": 110, "R": 45, "q": "Bulan jatuh tempo: 12?", "y": {"n": 49, "T": 13, "S": 20, "R": 16, "q": "Jenis kendaraan: Bak Terbuka Lainnya?", "y": {"n": 6, "T": 5, "S": 1, "R": 0}, "t": {"n": 43, "T": 8, "S": 19, "R": 16, "q": "Jenis kendaraan: Pick Up?", "y": {"n": 10, "T": 5, "S": 2, "R": 3, "q": "Kecamatan: Bukit Bestari?", "y": {"n": 5, "T": 3, "S": 1, "R": 1}, "t": {"n": 5, "T": 2, "S": 1, "R": 2}}, "t": {"n": 33, "T": 3, "S": 17, "R": 13, "q": "Kecamatan: Tanjungpinang Timur?", "y": {"n": 10, "T": 1, "S": 7, "R": 2}, "t": {"n": 23, "T": 2, "S": 10, "R": 11, "q": "Jenis kendaraan: Double Cabin?", "y": {"n": 9, "T": 0, "S": 5, "R": 4}, "t": {"n": 14, "T": 2, "S": 5, "R": 7}}}}}, "t": {"n": 210, "T": 91, "S": 90, "R": 29, "q": "Kecamatan: Luar Tanjungpinang?", "y": {"n": 15, "T": 0, "S": 10, "R": 5, "q": "Jenis kendaraan: Dump Truck?", "y": {"n": 5, "T": 0, "S": 0, "R": 5}, "t": {"n": 10, "T": 0, "S": 10, "R": 0}}, "t": {"n": 195, "T": 91, "S": 80, "R": 24, "q": "Bulan jatuh tempo: 11?", "y": {"n": 26, "T": 8, "S": 12, "R": 6, "q": "Jenis pemilik: Badan Usaha?", "y": {"n": 17, "T": 5, "S": 10, "R": 2, "q": "Jenis kendaraan: Box / Bak Tertutup?", "y": {"n": 12, "T": 4, "S": 6, "R": 2}, "t": {"n": 5, "T": 1, "S": 4, "R": 0}}, "t": {"n": 9, "T": 3, "S": 2, "R": 4}}, "t": {"n": 169, "T": 83, "S": 68, "R": 18, "q": "Kecamatan: Tidak Diketahui?", "y": {"n": 18, "T": 6, "S": 12, "R": 0, "q": "Bulan jatuh tempo: 3?", "y": {"n": 6, "T": 0, "S": 6, "R": 0}, "t": {"n": 12, "T": 6, "S": 6, "R": 0}}, "t": {"n": 151, "T": 77, "S": 56, "R": 18, "q": "Jenis pemilik: Badan Usaha?", "y": {"n": 70, "T": 42, "S": 19, "R": 9}, "t": {"n": 81, "T": 35, "S": 37, "R": 9}}}}}}, "attr": {"Jenis kendaraan": 0.42, "Kecamatan": 0.24, "Bulan jatuh tempo": 0.237, "Jenis pemilik": 0.104}, "cm": [[3, 2, 6], [3, 7, 18], [4, 2, 20]], "rows": [["K0554", "Bukit Bestari", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-03-16", "T", 100, "Silang"], ["K0658", "Bukit Bestari", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-03-07", "T", 100, "Silang"], ["K0145", "Bukit Bestari", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-03-10", "T", 100, "Silang"], ["K0558", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-20", "T", 89, "Silang"], ["K1432", "Tanjungpinang Timur", "Perorangan", "Umum", "Bak Terbuka Lainnya", "2026-12-02", "T", 73, "Murni"], ["K0011", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2026-12-11", "T", 73, "Murni"], ["K0414", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2026-12-29", "T", 73, "Murni"], ["K1793", "Luar Tanjungpinang", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2026-12-25", "T", 73, "Murni"], ["K1171", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2026-12-11", "T", 73, "Murni"], ["K0315", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Bak Terbuka Lainnya", "2027-01-03", "T", 71, "Silang"], ["K0661", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-03-24", "T", 67, "Silang"], ["K0168", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-03-23", "T", 64, "Murni"], ["K1746", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2027-03-18", "T", 64, "Murni"], ["K0407", "Bukit Bestari", "Perorangan", "Umum", "Box / Bak Tertutup", "2027-03-15", "T", 64, "Murni"], ["K1105", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2027-03-29", "T", 64, "Murni"], ["K0108", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2027-03-29", "T", 64, "Murni"], ["K0994", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-03-23", "T", 64, "Murni"], ["K0381", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-03-24", "T", 64, "Murni"], ["K1604", "Bukit Bestari", "Perorangan", "Tidak Umum", "Light Truck", "2027-03-15", "T", 64, "Murni"], ["K0560", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Light Truck", "2027-03-02", "T", 64, "Murni"], ["K0223", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-03-10", "T", 64, "Murni"], ["K0574", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Light Truck", "2027-03-07", "T", 64, "Murni"], ["K0046", "Bukit Bestari", "Perorangan", "Tidak Umum", "Light Truck", "2027-03-23", "T", 64, "Murni"], ["K0285", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Pick Up", "2027-03-07", "T", 64, "Murni"], ["K0531", "Bukit Bestari", "Perorangan", "Tidak Umum", "Light Truck", "2027-03-25", "T", 64, "Murni"], ["K1151", "Bukit Bestari", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-03-25", "T", 64, "Murni"], ["K0713", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Light Truck", "2027-03-29", "T", 64, "Murni"], ["K0828", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Double Cabin", "2027-03-17", "T", 64, "Murni"], ["K0769", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Light Truck", "2027-03-10", "T", 64, "Murni"], ["K1494", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2027-03-14", "T", 64, "Murni"], ["K0451", "Tanjungpinang Timur", "Perorangan", "Umum", "Light Truck", "2027-03-17", "T", 64, "Murni"], ["K0786", "Bukit Bestari", "Perorangan", "Tidak Umum", "Double Cabin", "2027-03-28", "T", 64, "Murni"], ["K0995", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2027-03-29", "T", 64, "Murni"], ["K1073", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Light Truck", "2027-03-28", "T", 64, "Murni"], ["K0206", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Dump Truck", "2027-03-29", "T", 64, "Murni"], ["K0593", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Double Cabin", "2027-03-11", "T", 64, "Murni"], ["K0448", "Tanjungpinang Timur", "Perorangan", "Umum", "Light Truck", "2027-03-11", "T", 64, "Murni"], ["K1646", "Tanjungpinang Timur", "Perorangan", "Umum", "Light Truck", "2027-03-11", "T", 64, "Murni"], ["K0022", "Tanjungpinang Barat", "Badan Usaha", "Tidak Umum", "Dump Truck", "2027-03-04", "T", 64, "Murni"], ["K0765", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Light Truck", "2027-03-02", "T", 64, "Murni"], ["K0514", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2027-03-04", "T", 64, "Murni"], ["K1402", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Dump Truck", "2027-03-04", "T", 64, "Murni"], ["K0352", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Pick Up", "2027-03-07", "T", 64, "Murni"], ["K0780", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-03-28", "T", 63, "Silang"], ["K1377", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-03-24", "T", 63, "Silang"], ["K0720", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-03-16", "T", 63, "Silang"], ["K0018", "Bukit Bestari", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-03-07", "T", 63, "Silang"], ["K1353", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-03-28", "T", 63, "Silang"], ["K0256", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-03-24", "T", 63, "Silang"], ["K0487", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2027-02-07", "T", 61, "Silang"], ["K0947", "Tanjungpinang Timur", "Perorangan", "Umum", "Bus", "2027-03-18", "T", 60, "Silang"], ["K0255", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-03-18", "T", 60, "Silang"], ["K1640", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-03-24", "T", 60, "Silang"], ["K0668", "Tanjungpinang Barat", "Badan Usaha", "Tidak Umum", "Pick Up", "2027-03-15", "T", 60, "Silang"], ["K1116", "Tanjungpinang Barat", "Badan Usaha", "Tidak Umum", "Pick Up", "2027-03-18", "T", 60, "Silang"], ["K1382", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-03-09", "T", 60, "Silang"], ["K1769", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-03-11", "T", 60, "Silang"], ["K0943", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Pick Up", "2027-03-09", "T", 60, "Silang"], ["K1534", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-03-28", "T", 60, "Silang"], ["K1507", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-03-25", "T", 60, "Silang"], ["K0123", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-03-08", "T", 60, "Silang"], ["K1721", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2027-02-07", "T", 51, "Silang"], ["K1663", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-14", "T", 51, "Silang"], ["K1617", "Tanjungpinang Timur", "Perorangan", "Umum", "Bak Terbuka Lainnya", "2027-02-06", "T", 51, "Silang"], ["K1128", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-02-03", "T", 51, "Silang"], ["K0369", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-03", "T", 51, "Silang"], ["K0716", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-06", "T", 51, "Silang"], ["K0748", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Pick Up", "2027-02-11", "T", 51, "Silang"], ["K0879", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-02-24", "T", 51, "Silang"], ["K1737", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-06", "T", 48, "Silang"], ["K0049", "Tidak Diketahui", "Badan Usaha", "Umum", "Box / Bak Tertutup", "2027-02-03", "T", 48, "Silang"], ["K1154", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-05", "T", 48, "Silang"], ["K0114", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2027-02-27", "T", 48, "Silang"], ["K1266", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-18", "T", 48, "Silang"], ["K0651", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Pick Up", "2027-02-03", "T", 48, "Silang"], ["K0215", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2027-03-30", "T", 47, "Silang"], ["K1576", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2026-11-20", "T", 47, "Silang"], ["K0911", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-03-24", "T", 47, "Silang"], ["K0227", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-04-09", "T", 47, "Silang"], ["K0749", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-01-31", "T", 47, "Silang"], ["K0876", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-03-01", "T", 47, "Silang"], ["K0923", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2027-02-24", "T", 47, "Silang"], ["K1289", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2026-11-26", "T", 47, "Silang"], ["K0896", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Light Truck", "2026-11-22", "T", 47, "Silang"], ["K0697", "Bukit Bestari", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2026-11-20", "T", 47, "Silang"], ["K0077", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-03-24", "T", 47, "Silang"], ["K0773", "Tanjungpinang Barat", "Badan Usaha", "Umum", "Box / Bak Tertutup", "2026-11-21", "T", 47, "Silang"], ["K0628", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2027-03-18", "T", 47, "Silang"], ["K1511", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2027-03-17", "T", 47, "Silang"], ["K0463", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-03-09", "T", 47, "Silang"], ["K0329", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-11-19", "T", 47, "Silang"], ["K0505", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-03-24", "T", 47, "Silang"], ["K0929", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-03-24", "T", 47, "Silang"], ["K0666", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-04-07", "T", 47, "Silang"], ["K0616", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-01-21", "T", 47, "Silang"], ["K1040", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-20", "T", 47, "Silang"], ["K0818", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2026-11-06", "T", 47, "Silang"], ["K0283", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-11-05", "T", 47, "Silang"], ["K1458", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-11-06", "T", 47, "Silang"], ["K1700", "Bukit Bestari", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2027-01-24", "T", 47, "Silang"], ["K1688", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2026-11-06", "T", 47, "Silang"], ["K1271", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-06", "T", 47, "Silang"], ["K0113", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Pick Up", "2027-01-02", "T", 47, "Silang"], ["K0570", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-10", "T", 47, "Silang"], ["K1808", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Pick Up", "2027-02-12", "T", 47, "Silang"], ["K0998", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-20", "T", 47, "Silang"], ["K1531", "Tanjungpinang Barat", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-12-08", "T", 38, "Silang"], ["K0187", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-03-24", "T", 38, "Silang"], ["K1191", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-12-05", "T", 38, "Silang"], ["K1697", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-03-15", "T", 38, "Silang"], ["K0116", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Pick Up", "2027-03-04", "T", 38, "Silang"], ["K1257", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-03-29", "T", 38, "Silang"], ["K0727", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2027-04-02", "T", 38, "Silang"], ["K0160", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2026-10-24", "T", 38, "Silang"], ["K0041", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2027-04-02", "T", 38, "Silang"], ["K1202", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-04-01", "T", 38, "Silang"], ["K0927", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-19", "T", 38, "Silang"], ["K0922", "Tidak Diketahui", "Badan Usaha", "Tidak Umum", "Pick Up", "2027-03-03", "T", 38, "Silang"], ["K1311", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Pick Up", "2027-03-16", "T", 38, "Silang"], ["K1606", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Pick Up", "2027-03-16", "T", 38, "Silang"], ["K0039", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-03-14", "T", 38, "Silang"], ["K0781", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Bak Terbuka Lainnya", "2026-11-21", "T", 38, "Silang"], ["K1333", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-10-27", "T", 38, "Silang"], ["K0582", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2026-10-30", "T", 38, "Silang"], ["K0733", "Tidak Diketahui", "Badan Usaha", "Tidak Umum", "Light Truck", "2026-12-04", "T", 38, "Silang"], ["K1424", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2027-03-16", "T", 38, "Silang"], ["K1388", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-11-13", "T", 38, "Silang"], ["K0579", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-12-23", "T", 38, "Silang"], ["K0618", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2026-12-11", "T", 38, "Silang"], ["K0008", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Dump Truck", "2026-12-10", "T", 38, "Silang"], ["K1661", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2026-10-27", "T", 38, "Silang"], ["K0005", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2026-12-10", "T", 38, "Silang"], ["K1712", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-03-25", "T", 38, "Silang"], ["K0502", "Tidak Diketahui", "Badan Usaha", "Tidak Umum", "Bak Terbuka Lainnya", "2027-03-03", "T", 38, "Silang"], ["K0862", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2026-11-20", "T", 37, "Murni"], ["K1041", "Tanjungpinang Timur", "Badan Usaha", "Umum", "Bak Terbuka Lainnya", "2026-11-20", "T", 37, "Murni"], ["K0606", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-11-20", "T", 37, "Murni"], ["K1670", "Bukit Bestari", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2026-11-18", "T", 37, "Murni"], ["K1228", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-11-18", "T", 37, "Murni"], ["K0940", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2026-11-18", "T", 37, "Murni"], ["K0040", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Double Cabin", "2026-11-18", "T", 37, "Murni"], ["K0332", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2026-11-19", "T", 37, "Murni"], ["K1114", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2026-11-19", "T", 37, "Murni"], ["K0801", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2027-01-23", "T", 37, "Murni"], ["K1677", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-01-23", "T", 37, "Murni"], ["K1454", "Bukit Bestari", "Perorangan", "Tidak Umum", "Light Truck", "2026-10-20", "T", 37, "Murni"], ["K1684", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-10-30", "T", 37, "Murni"], ["K0466", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-10-30", "T", 37, "Murni"], ["K0724", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Pick Up", "2026-10-30", "T", 37, "Murni"], ["K1093", "Bukit Bestari", "Perorangan", "Tidak Umum", "Light Truck", "2026-11-20", "T", 37, "Murni"], ["K0693", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2026-11-20", "T", 37, "Murni"], ["K1623", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-11-18", "T", 37, "Murni"], ["K0562", "Bukit Bestari", "Perorangan", "Umum", "Light Truck", "2026-11-18", "T", 37, "Murni"], ["K1365", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2026-11-12", "T", 37, "Murni"], ["K1682", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-11-08", "T", 37, "Murni"], ["K1328", "Tanjungpinang Barat", "Perorangan", "Umum", "Light Truck", "2026-11-29", "T", 37, "Murni"], ["K1267", "Bukit Bestari", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2026-11-29", "T", 37, "Murni"], ["K0483", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Light Truck", "2026-11-26", "T", 37, "Murni"], ["K0095", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-11-26", "T", 37, "Murni"], ["K1221", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2026-10-27", "T", 37, "Murni"], ["K1441", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2026-11-07", "T", 37, "Murni"], ["K0967", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2027-01-08", "T", 37, "Murni"], ["K1203", "Bukit Bestari", "Perorangan", "Umum", "Bus", "2027-01-08", "T", 37, "Murni"], ["K1044", "Tanjungpinang Timur", "Perorangan", "Umum", "Bak Terbuka Lainnya", "2027-01-10", "T", 37, "Murni"], ["K1695", "Tanjungpinang Timur", "Perorangan", "Umum", "Bak Terbuka Lainnya", "2027-01-30", "T", 37, "Murni"], ["K1567", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Bak Terbuka Lainnya", "2027-01-03", "T", 37, "Murni"], ["K0510", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Double Cabin", "2027-01-07", "T", 37, "Murni"], ["K0105", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2027-01-08", "T", 37, "Murni"], ["K1070", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-01-29", "T", 37, "Murni"], ["K1716", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2027-01-29", "T", 37, "Murni"], ["K0325", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2027-01-29", "T", 37, "Murni"], ["K1161", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2027-01-14", "T", 37, "Murni"], ["K0498", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2027-01-14", "T", 37, "Murni"], ["K1603", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Light Truck", "2027-01-13", "T", 37, "Murni"], ["K0366", "Bukit Bestari", "Perorangan", "Tidak Umum", "Double Cabin", "2027-01-13", "T", 37, "Murni"], ["K0031", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2027-01-22", "T", 37, "Murni"], ["K1008", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2027-01-22", "T", 37, "Murni"], ["K1193", "Bukit Bestari", "Perorangan", "Umum", "Light Truck", "2027-04-06", "T", 37, "Murni"], ["K0770", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2027-04-05", "T", 37, "Murni"], ["K0091", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2027-04-07", "T", 37, "Murni"], ["K0739", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2027-01-24", "T", 37, "Murni"], ["K0640", "Tanjungpinang Timur", "Perorangan", "Umum", "Light Truck", "2027-04-08", "T", 37, "Murni"], ["K1078", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2026-10-28", "T", 37, "Murni"], ["K0928", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Bak Terbuka Lainnya", "2026-10-29", "T", 37, "Murni"], ["K0085", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Pick Up", "2026-10-29", "T", 37, "Murni"], ["K1680", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-10-22", "T", 37, "Murni"], ["K0590", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-04-01", "T", 37, "Murni"], ["K0623", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2027-04-01", "T", 37, "Murni"], ["K1159", "Bukit Bestari", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-04-12", "T", 37, "Murni"], ["K1174", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2026-11-25", "T", 37, "Murni"], ["K0117", "Bukit Bestari", "Perorangan", "Tidak Umum", "Double Cabin", "2026-11-25", "T", 37, "Murni"], ["K0243", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Bak Terbuka Lainnya", "2026-11-22", "T", 37, "Murni"], ["K0603", "Tanjungpinang Timur", "Perorangan", "Umum", "Box / Bak Tertutup", "2026-11-21", "T", 37, "Murni"], ["K1523", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Bus", "2026-11-19", "T", 37, "Murni"], ["K0159", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2026-11-21", "T", 37, "Murni"], ["K0880", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2026-11-21", "T", 37, "Murni"], ["K0897", "Bukit Bestari", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2026-11-07", "T", 37, "Murni"], ["K1010", "Tanjungpinang Timur", "Badan Usaha", "Umum", "Tangki", "2026-11-06", "T", 37, "Murni"], ["K1057", "Tanjungpinang Timur", "Perorangan", "Umum", "Bak Terbuka Lainnya", "2027-02-20", "T", 37, "Murni"], ["K0026", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Double Cabin", "2027-02-19", "T", 37, "Murni"], ["K1464", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-28", "T", 37, "Murni"], ["K0396", "Bukit Bestari", "Badan Usaha", "Umum", "Box / Bak Tertutup", "2026-11-07", "T", 37, "Murni"], ["K0553", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-18", "T", 37, "Murni"], ["K1092", "Bukit Bestari", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2027-02-14", "T", 37, "Murni"], ["K1791", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Pick Up", "2027-01-03", "T", 37, "Murni"], ["K1384", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Pick Up", "2027-01-01", "T", 37, "Murni"], ["K0080", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2027-02-06", "T", 37, "Murni"], ["K0542", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2027-02-13", "T", 37, "Murni"], ["K1250", "Bukit Bestari", "Perorangan", "Tidak Umum", "Light Truck", "2027-02-14", "T", 37, "Murni"], ["K1789", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-02-13", "T", 37, "Murni"], ["K0218", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2027-02-27", "T", 37, "Murni"], ["K0107", "Bukit Bestari", "Perorangan", "Tidak Umum", "Dump Truck", "2027-02-10", "T", 37, "Murni"], ["K0453", "Bukit Bestari", "Perorangan", "Tidak Umum", "Light Truck", "2027-02-28", "T", 37, "Murni"], ["K1638", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-28", "T", 37, "Murni"], ["K0902", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2027-02-28", "T", 37, "Murni"], ["K0731", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2027-02-11", "T", 37, "Murni"], ["K1665", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2027-02-10", "T", 37, "Murni"], ["K1315", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Dump Truck", "2027-02-12", "T", 37, "Murni"], ["K1307", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Light Truck", "2027-02-13", "T", 37, "Murni"], ["K0777", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Bak Terbuka Lainnya", "2026-11-06", "T", 37, "Murni"], ["K1255", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Light Truck", "2026-11-08", "T", 37, "Murni"], ["K1658", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Pick Up", "2026-11-08", "T", 37, "Murni"], ["K1403", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2026-11-07", "T", 37, "Murni"], ["K1304", "Bukit Bestari", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2027-01-27", "T", 37, "Murni"], ["K0507", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Light Truck", "2026-11-05", "T", 37, "Murni"], ["K1633", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2026-11-05", "T", 37, "Murni"], ["K1641", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Pick Up", "2026-11-05", "T", 37, "Murni"], ["K1036", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Pick Up", "2027-04-02", "T", 37, "Murni"], ["K1442", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-04-02", "T", 37, "Murni"], ["K1376", "Tanjungpinang Barat", "Badan Usaha", "Tidak Umum", "Double Cabin", "2026-10-23", "T", 37, "Murni"], ["K0460", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-04-01", "T", 37, "Murni"], ["K0808", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Double Cabin", "2026-10-16", "T", 37, "Murni"], ["K1179", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2026-10-20", "T", 37, "Murni"], ["K1545", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Double Cabin", "2026-10-16", "T", 37, "Murni"], ["K0592", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Light Truck", "2027-04-15", "T", 37, "Murni"], ["K1607", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-01-29", "T", 37, "Murni"], ["K0627", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-01-29", "T", 37, "Murni"], ["K1232", "Bukit Bestari", "Perorangan", "Tidak Umum", "Light Truck", "2027-01-28", "T", 37, "Murni"], ["K1090", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2027-01-27", "T", 37, "Murni"], ["K1696", "Tanjungpinang Timur", "Perorangan", "Umum", "Bak Terbuka Lainnya", "2027-01-27", "T", 37, "Murni"], ["K0488", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2027-01-20", "T", 37, "Murni"], ["K1122", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Double Cabin", "2027-01-17", "T", 37, "Murni"], ["K1717", "Bukit Bestari", "Perorangan", "Umum", "Bak Terbuka Lainnya", "2027-01-17", "T", 37, "Murni"], ["K1259", "Bukit Bestari", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-01-15", "T", 37, "Murni"], ["K0183", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Pick Up", "2027-01-16", "T", 37, "Murni"], ["K0892", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-01-16", "T", 37, "Murni"], ["K0066", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2027-01-16", "T", 37, "Murni"], ["K0925", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-01-15", "T", 37, "Murni"], ["K0973", "Tanjungpinang Timur", "Badan Usaha", "Umum", "Tangki", "2026-11-05", "T", 37, "Murni"], ["K1244", "Bukit Bestari", "Perorangan", "Tidak Umum", "Light Truck", "2026-10-30", "T", 37, "Murni"], ["K1215", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2026-11-04", "T", 37, "Murni"], ["K1129", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2027-01-08", "T", 37, "Silang"], ["K1012", "Bukit Bestari", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2026-11-12", "T", 37, "Silang"], ["K0118", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2026-12-08", "T", 37, "Silang"], ["K1091", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-10-24", "T", 37, "Silang"], ["K1177", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-06", "T", 37, "Silang"], ["K1263", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-01-13", "T", 37, "Silang"], ["K0125", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-12-29", "T", 37, "Silang"], ["K1427", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-06", "T", 37, "Silang"], ["K1554", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2026-10-24", "T", 37, "Silang"], ["K0399", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-05", "T", 37, "Silang"], ["K1027", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-20", "T", 37, "Silang"], ["K1055", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2027-02-24", "T", 37, "Silang"], ["K0691", "Tanjungpinang Timur", "Perorangan", "Umum", "Dump Truck", "2027-01-27", "T", 37, "Silang"], ["K0393", "Bukit Bestari", "Perorangan", "Tidak Umum", "Dump Truck", "2027-02-10", "T", 37, "Silang"], ["K0037", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Pick Up", "2027-02-11", "T", 37, "Silang"], ["K0611", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Light Truck", "2026-12-23", "T", 37, "Silang"], ["K0144", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Light Truck", "2026-12-04", "T", 37, "Silang"], ["K0701", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-20", "T", 37, "Silang"], ["K1786", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-12-23", "T", 37, "Silang"], ["K0122", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-05", "T", 37, "Silang"], ["K0288", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-01-22", "T", 37, "Silang"], ["K1675", "Tanjungpinang Barat", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-12-11", "T", 37, "Silang"], ["K1301", "Tanjungpinang Kota", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-12-02", "T", 37, "Silang"], ["K1654", "Tanjungpinang Barat", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-11-13", "T", 37, "Silang"], ["K1765", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-12-19", "T", 37, "Silang"], ["K0238", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-04-15", "T", 37, "Silang"], ["K1216", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2026-10-29", "T", 37, "Silang"], ["K1278", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-10-27", "T", 37, "Silang"], ["K1212", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-10-21", "T", 37, "Silang"], ["K0261", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-11-08", "T", 37, "Silang"], ["K1343", "Bukit Bestari", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2026-11-19", "T", 37, "Silang"], ["K0493", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-04-01", "T", 37, "Silang"], ["K1435", "Tanjungpinang Barat", "Badan Usaha", "Umum", "Box / Bak Tertutup", "2026-11-25", "T", 37, "Silang"], ["K1706", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-12-11", "T", 37, "Silang"], ["K0677", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-23", "T", 37, "Silang"], ["K0664", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Pick Up", "2027-02-26", "T", 37, "Silang"], ["K1181", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Light Truck", "2027-03-23", "S", 100, "Murni"], ["K1683", "Luar Tanjungpinang", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-10-23", "S", 100, "Silang"], ["K0914", "Tidak Diketahui", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-03-18", "S", 100, "Murni"], ["K0189", "Luar Tanjungpinang", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-10-23", "S", 100, "Silang"], ["K1341", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Pick Up", "2027-03-30", "S", 100, "Murni"], ["K0979", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Pick Up", "2027-03-29", "S", 100, "Silang"], ["K1331", "Luar Tanjungpinang", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-10-24", "S", 100, "Silang"], ["K1400", "Luar Tanjungpinang", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-01-29", "S", 90, "Silang"], ["K0390", "Luar Tanjungpinang", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-10-23", "S", 90, "Silang"], ["K0320", "Luar Tanjungpinang", "Badan Usaha", "Tidak Umum", "Bak Terbuka Lainnya", "2027-03-03", "S", 90, "Silang"], ["K0854", "Luar Tanjungpinang", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-10-24", "S", 90, "Silang"], ["K0447", "Luar Tanjungpinang", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-04-02", "S", 84, "Murni"], ["K1198", "Luar Tanjungpinang", "Badan Usaha", "Tidak Umum", "Double Cabin", "2027-02-10", "S", 84, "Murni"], ["K1715", "Luar Tanjungpinang", "Badan Usaha", "Tidak Umum", "Pick Up", "2027-04-01", "S", 84, "Murni"], ["K0310", "Luar Tanjungpinang", "Badan Usaha", "Tidak Umum", "Double Cabin", "2026-11-04", "S", 84, "Murni"], ["K0580", "Luar Tanjungpinang", "Perorangan", "Tidak Umum", "Dump Truck", "2027-03-15", "S", 84, "Murni"], ["K1069", "Luar Tanjungpinang", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2026-11-18", "S", 81, "Silang"], ["K0846", "Luar Tanjungpinang", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-10-24", "S", 81, "Silang"], ["K1686", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-12-19", "S", 69, "Silang"], ["K1381", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2026-12-23", "S", 69, "Silang"], ["K1039", "Tidak Diketahui", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-11-25", "S", 63, "Silang"], ["K0475", "Tidak Diketahui", "Badan Usaha", "Umum", "Box / Bak Tertutup", "2026-11-20", "S", 63, "Silang"], ["K0132", "Tidak Diketahui", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-02-06", "S", 63, "Silang"], ["K0599", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-17", "S", 61, "Murni"], ["K0328", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2026-12-15", "S", 61, "Murni"], ["K1352", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-12-05", "S", 61, "Murni"], ["K0418", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Light Truck", "2026-12-15", "S", 61, "Murni"], ["K0130", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-18", "S", 61, "Murni"], ["K0686", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-02", "S", 61, "Murni"], ["K0021", "Tanjungpinang Timur", "Badan Usaha", "Umum", "Dump Truck", "2026-12-02", "S", 61, "Murni"], ["K0257", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-03", "S", 61, "Murni"], ["K0153", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-12-30", "S", 61, "Murni"], ["K0294", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2026-12-29", "S", 61, "Murni"], ["K1275", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Dump Truck", "2026-12-09", "S", 61, "Murni"], ["K1782", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-12-30", "S", 61, "Murni"], ["K0719", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-12-29", "S", 61, "Murni"], ["K1314", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-12-03", "S", 61, "Murni"], ["K1629", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Light Truck", "2026-12-02", "S", 61, "Murni"], ["K1805", "Bukit Bestari", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2027-01-01", "S", 60, "Silang"], ["K1460", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2027-01-21", "S", 60, "Silang"], ["K0595", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-01-07", "S", 60, "Silang"], ["K1482", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Bak Terbuka Lainnya", "2027-02-05", "S", 59, "Silang"], ["K0834", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Bak Terbuka Lainnya", "2027-01-14", "S", 58, "Silang"], ["K0251", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Bak Terbuka Lainnya", "2027-01-14", "S", 58, "Silang"], ["K1379", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Light Truck", "2027-01-10", "S", 58, "Silang"], ["K1237", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-01-07", "S", 58, "Silang"], ["K0556", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Bak Terbuka Lainnya", "2027-01-22", "S", 58, "Silang"], ["K0827", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-01-22", "S", 58, "Silang"], ["K0307", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Bus", "2026-11-08", "S", 48, "Murni"], ["K0665", "Tidak Diketahui", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-11-20", "S", 48, "Murni"], ["K0445", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Bus", "2026-11-20", "S", 48, "Murni"], ["K1527", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2027-02-07", "S", 48, "Murni"], ["K0273", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Light Truck", "2026-11-18", "S", 48, "Murni"], ["K0614", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Pick Up", "2026-10-23", "S", 48, "Murni"], ["K0155", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2027-01-07", "S", 48, "Murni"], ["K0758", "Tidak Diketahui", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-11-19", "S", 48, "Murni"], ["K0917", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Pick Up", "2026-11-13", "S", 48, "Murni"], ["K0415", "Tidak Diketahui", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-01-29", "S", 48, "Murni"], ["K1806", "Tidak Diketahui", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-01-29", "S", 48, "Murni"], ["K0377", "Tidak Diketahui", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-11-12", "S", 48, "Murni"], ["K1725", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2027-01-20", "S", 48, "Murni"], ["K1419", "Tidak Diketahui", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-11-19", "S", 48, "Murni"], ["K1626", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2026-11-11", "S", 48, "Murni"], ["K0837", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Pick Up", "2026-11-26", "S", 48, "Murni"], ["K1404", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2026-11-19", "S", 48, "Murni"], ["K0848", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Bus", "2026-11-13", "S", 48, "Murni"], ["K0953", "Tidak Diketahui", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-04-05", "S", 48, "Murni"], ["K1355", "Tidak Diketahui", "Badan Usaha", "Tidak Umum", "Pick Up", "2027-04-05", "S", 48, "Murni"], ["K0698", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Double Cabin", "2026-11-13", "S", 48, "Murni"], ["K1655", "Tidak Diketahui", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-04-09", "S", 48, "Murni"], ["K0714", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2026-11-12", "S", 48, "Murni"], ["K1097", "Tidak Diketahui", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-01-02", "S", 44, "Silang"], ["K1602", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-22", "S", 44, "Silang"], ["K0386", "Luar Tanjungpinang", "Badan Usaha", "Tidak Umum", "Light Truck", "2027-03-03", "S", 44, "Silang"], ["K1037", "Tanjungpinang Timur", "Perorangan", "Umum", "Light Truck", "2027-03-16", "S", 44, "Silang"], ["K0060", "Tidak Diketahui", "Badan Usaha", "Tidak Umum", "Bak Terbuka Lainnya", "2027-03-03", "S", 44, "Silang"], ["K0734", "Tidak Diketahui", "Badan Usaha", "Tidak Umum", "Light Truck", "2027-03-03", "S", 44, "Silang"], ["K1408", "Tanjungpinang Barat", "Perorangan", "Umum", "Dump Truck", "2027-03-01", "R", 86, "Silang"], ["K1201", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Dump Truck", "2027-01-24", "R", 86, "Silang"], ["K0775", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Double Cabin", "2026-12-23", "R", 83, "Silang"], ["K0044", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Double Cabin", "2026-12-25", "R", 83, "Silang"], ["K1568", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Double Cabin", "2026-12-19", "R", 83, "Silang"], ["K1734", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Double Cabin", "2026-12-18", "R", 79, "Silang"], ["K0343", "Bukit Bestari", "Perorangan", "Tidak Umum", "Double Cabin", "2026-12-22", "R", 79, "Silang"], ["K1599", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Double Cabin", "2026-12-23", "R", 79, "Silang"], ["K0197", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Double Cabin", "2026-12-02", "R", 78, "Murni"], ["K0133", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Bak Terbuka Lainnya", "2026-12-25", "R", 71, "Silang"], ["K1305", "Luar Tanjungpinang", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2026-12-22", "R", 62, "Silang"], ["K0360", "Bukit Bestari", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2026-12-15", "R", 62, "Silang"], ["K0296", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Light Truck", "2026-10-30", "R", 57, "Silang"], ["K0667", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Pick Up", "2026-10-27", "R", 57, "Silang"], ["K1582", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-15", "R", 52, "Murni"], ["K1347", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-03", "R", 52, "Murni"], ["K1468", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Light Truck", "2026-12-09", "R", 52, "Murni"], ["K1302", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-09", "R", 52, "Murni"], ["K0102", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-05", "R", 52, "Murni"], ["K1440", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-03", "R", 52, "Murni"], ["K0853", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-08", "R", 52, "Murni"], ["K0265", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Light Truck", "2026-12-03", "R", 52, "Murni"], ["K0550", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-17", "R", 52, "Murni"], ["K1802", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Bus", "2026-12-24", "R", 52, "Murni"], ["K0509", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-15", "R", 52, "Murni"], ["K0323", "Luar Tanjungpinang", "Perorangan", "Tidak Umum", "Bus", "2026-12-24", "R", 52, "Murni"], ["K0109", "Tanjungpinang Barat", "Perorangan", "Umum", "Truck", "2026-12-09", "R", 52, "Murni"], ["K0181", "Luar Tanjungpinang", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-11", "R", 52, "Murni"], ["K0268", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-08", "R", 52, "Murni"], ["K0355", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-08", "R", 42, "Silang"], ["K1085", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-23", "R", 42, "Silang"], ["K1274", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-04", "R", 42, "Silang"], ["K1471", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-04", "R", 42, "Silang"], ["K1322", "Bukit Bestari", "Perorangan", "Umum", "Bus", "2026-12-26", "R", 42, "Silang"], ["K0435", "Bukit Bestari", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2026-11-20", "R", 42, "Silang"], ["K1622", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2026-11-12", "R", 42, "Silang"], ["K1187", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Double Cabin", "2026-12-25", "R", 42, "Silang"], ["K0392", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-12-25", "R", 42, "Silang"], ["K0434", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Double Cabin", "2026-12-25", "R", 42, "Silang"], ["K1738", "Bukit Bestari", "Perorangan", "Tidak Umum", "Double Cabin", "2026-12-24", "R", 42, "Silang"], ["K1481", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Light Truck", "2026-12-23", "R", 42, "Silang"], ["K1575", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Double Cabin", "2027-01-01", "R", 42, "Silang"], ["K0672", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Light Truck", "2027-01-09", "R", 42, "Silang"], ["K1011", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-01-31", "R", 42, "Silang"], ["K0613", "Luar Tanjungpinang", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-10-24", "R", 42, "Silang"], ["K0004", "Luar Tanjungpinang", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-10-23", "R", 42, "Silang"], ["K0009", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-10-22", "R", 42, "Silang"], ["K0305", "Luar Tanjungpinang", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-10-23", "R", 42, "Silang"], ["K1072", "Bukit Bestari", "Perorangan", "Tidak Umum", "Double Cabin", "2026-12-26", "R", 42, "Silang"], ["K0433", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-11-21", "R", 42, "Silang"], ["K0264", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Double Cabin", "2026-12-24", "R", 42, "Silang"], ["K0634", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-12-15", "R", 42, "Silang"], ["K0064", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-01-31", "R", 42, "Silang"], ["K0344", "Tidak Diketahui", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-11-20", "R", 42, "Silang"], ["K0796", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-11-25", "R", 42, "Silang"], ["K0829", "Tidak Diketahui", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-12-11", "R", 42, "Silang"], ["K1293", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-10-20", "R", 42, "Silang"], ["K0330", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-23", "R", 42, "Silang"], ["K0148", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Light Truck", "2026-11-29", "R", 42, "Silang"], ["K0768", "Bukit Bestari", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-01-03", "R", 42, "Silang"], ["K0482", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-01-31", "R", 42, "Silang"], ["K1647", "Luar Tanjungpinang", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-10-24", "R", 42, "Silang"], ["K1484", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Bak Terbuka Lainnya", "2026-12-29", "R", 38, "Silang"], ["K1308", "Tanjungpinang Timur", "Badan Usaha", "Umum", "Bak Terbuka Lainnya", "2026-12-24", "R", 38, "Silang"], ["K1744", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Double Cabin", "2026-12-18", "R", 38, "Silang"], ["K1338", "Tanjungpinang Kota", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-01-09", "R", 34, "Silang"], ["K1705", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2026-12-09", "R", 34, "Silang"], ["K1612", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2026-12-10", "R", 34, "Silang"], ["K0217", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-23", "R", 34, "Silang"], ["K0619", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-12-23", "R", 34, "Silang"], ["K1246", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Dump Truck", "2026-12-23", "R", 34, "Silang"], ["K0504", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-12-25", "R", 34, "Silang"], ["K1678", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-11-22", "R", 34, "Silang"], ["K0324", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-11-25", "R", 34, "Silang"], ["K0511", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-11-04", "R", 34, "Silang"], ["K1422", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-10-20", "R", 34, "Silang"], ["K1517", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-11-19", "R", 34, "Silang"], ["K1792", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2026-11-04", "R", 34, "Silang"], ["K0292", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Pick Up", "2026-12-04", "R", 34, "Silang"], ["K0817", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Light Truck", "2026-11-26", "R", 34, "Silang"], ["K0535", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2026-12-08", "R", 34, "Silang"], ["K0526", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Light Truck", "2027-04-13", "R", 34, "Silang"], ["K1306", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2027-04-13", "R", 34, "Silang"], ["K0910", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Pick Up", "2026-10-29", "R", 34, "Silang"], ["K0520", "Tanjungpinang Timur", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-17", "R", 34, "Silang"], ["K0937", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-12", "R", 34, "Silang"], ["K1512", "Bukit Bestari", "Perorangan", "Tidak Umum", "Pick Up", "2027-01-16", "R", 34, "Silang"], ["K1648", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Bak Terbuka Lainnya", "2026-12-29", "R", 34, "Silang"], ["K1298", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Bak Terbuka Lainnya", "2026-12-29", "R", 34, "Silang"], ["K0568", "Bukit Bestari", "Badan Usaha", "Umum", "Box / Bak Tertutup", "2027-01-22", "R", 34, "Silang"], ["K1619", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Pick Up", "2026-10-24", "R", 34, "Silang"], ["K0406", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-04-01", "R", 34, "Silang"], ["K1685", "Bukit Bestari", "Badan Usaha", "Tidak Umum", "Box / Bak Tertutup", "2027-01-22", "R", 34, "Silang"], ["K0563", "Tanjungpinang Timur", "Badan Usaha", "Tidak Umum", "Bak Terbuka Lainnya", "2027-01-15", "R", 34, "Silang"], ["K0326", "Tanjungpinang Kota", "Perorangan", "Tidak Umum", "Pick Up", "2026-12-10", "R", 34, "Silang"], ["K0420", "Tidak Diketahui", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2027-01-24", "R", 34, "Silang"], ["K0348", "Bukit Bestari", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2026-12-23", "R", 34, "Silang"], ["K1698", "Tanjungpinang Barat", "Perorangan", "Tidak Umum", "Box / Bak Tertutup", "2026-12-22", "R", 34, "Silang"]]};
+  const N = {T: 'Tinggi', S: 'Sedang', R: 'Rendah'};
+  const KELAS = ['T', 'S', 'R'];
+  const $ = s => document.querySelector(s);
+  const jumlah = o => o.T + o.S + o.R;
+  const warna = k => `var(--${k})`;
+
+  // batang komposisi Tinggi, Sedang, Rendah
+  const batang = o => {
+    const bagian = KELAS.map(k => `<i class="${k}" style="width:${100 * o[k] / jumlah(o)}%"></i>`).join('');
+    return `<div class="sb" title="Tinggi ${o.T}, Sedang ${o.S}, Rendah ${o.R}">${bagian}</div>`;
+  };
+
+  // sebaran per profil, kategori terbanyak di atas
+  const sebaran = (id, kelompok) => {
+    $(id).innerHTML = Object.entries(kelompok)
+      .sort((a, b) => jumlah(b[1]) - jumlah(a[1]))
+      .map(([nama, o]) => `<div class="row"><span>${nama}</span>${batang(o)}<b>${jumlah(o)}</b></div>`)
+      .join('');
+  };
+
+  // ringkasan: batang besar dan legenda
+  const total = jumlah(D.tot);
+  $('#hero').innerHTML = KELAS
+    .map(k => `<i class="${k}" style="width:${100 * D.tot[k] / total}%">${D.tot[k]}</i>`).join('');
+  $('#leg').innerHTML = KELAS
+    .map(k => `<span><b style="color:${warna(k)}">${N[k]}</b> ${D.tot[k]} (${Math.round(100 * D.tot[k] / total)}%)</span>`)
+    .join('');
+
+  // sebaran menurut profil
+  sebaran('#pem', D.pem);
+  sebaran('#kec', D.kec);
+  sebaran('#jen', D.jen);
+
+  // peta skematik: satu kotak per kecamatan
+  const URUTAN_KECAMATAN = ['Bukit Bestari', 'Tanjungpinang Barat', 'Tanjungpinang Kota',
+                            'Tanjungpinang Timur', 'Luar Tanjungpinang', 'Tidak Diketahui'];
+  $('#map').innerHTML = URUTAN_KECAMATAN
+    .filter(k => D.kec[k])
+    .map(k => {
+      const o = D.kec[k];
+      const persen = Math.round(100 * o.T / jumlah(o));
+      return `<div class="tile" style="--p:${persen}%"><b>${k}</b>` +
+             `<span>${jumlah(o)} kendaraan, Tinggi ${persen}%</span>${batang(o)}</div>`;
+    }).join('');
+
+  // pohon keputusan: satu kotak per simpul, warna tepi = kelas terbanyak
+  const kotakSimpul = n => {
+    const terbanyak = [...KELAS].sort((a, b) => n[b] - n[a])[0];
+    return `<div class="nd" style="--c:${warna(terbanyak)}">` +
+           `<b>${n.q || 'Titik akhir: ' + N[terbanyak]}</b>` +
+           `<small>${n.n} data: T ${n.T}, S ${n.S}, R ${n.R}</small></div>`;
+  };
+
+  // cabang ya dan tidak, dua tingkat pertama terbuka
+  const cabang = (n, tingkat) => {
+    if (!n.y) return kotakSimpul(n);   // titik akhir tidak punya cabang
+    return `<details${tingkat < 2 ? ' open' : ''}><summary>${kotakSimpul(n)}</summary>` +
+           `<ul><li><em>Ya</em>${cabang(n.y, tingkat + 1)}</li>` +
+           `<li><em>Tidak</em>${cabang(n.t, tingkat + 1)}</li></ul></details>`;
+  };
+  $('#tree').innerHTML = cabang(D.tree, 0);
+
+  // atribut dominan, batang diskalakan ke nilai terbesar
+  const terbesar = Math.max(...Object.values(D.attr), 0.01);
+  $('#attr').innerHTML = Object.entries(D.attr)
+    .map(([nama, v]) => `<div class="row"><span>${nama}</span>` +
+         `<div class="sb"><i style="width:${v * 100 / terbesar}%;background:var(--ink);opacity:.7"></i></div>` +
+         `<b>${v.toFixed(2)}</b></div>`)
+    .join('');
+
+  // confusion matrix, diagonal ditebalkan
+  const NAMA_KELAS = ['Rendah', 'Sedang', 'Tinggi'];
+  $('#cm').innerHTML = D.cm
+    .map((baris, i) => `<tr><th>${NAMA_KELAS[i]}</th>` +
+         baris.map((v, j) => `<td class="cm" style="${i == j ? 'font-weight:600;background:var(--bg)' : ''}">${v}</td>`).join('') +
+         `</tr>`)
+    .join('');
+
+  // daftar kendaraan, bisa disaring per kelas
+  const tampilkanDaftar = () => {
+    const filter = $('#f').value;
+    const baris = D.rows.filter(r => !filter || r[6] == filter);
+    $('#cnt').textContent = baris.length + ' kendaraan';
+    $('#rows').innerHTML = baris.map(r =>
+      `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td>` +
+      `<td><span class="pill ${r[6]}" style="background:${warna(r[6])}">${N[r[6]]}</span></td>` +
+      `<td>${r[7]}%</td><td>${r[8]}</td></tr>`).join('');
+  };
+  $('#f').onchange = tampilkanDaftar;
+  tampilkanDaftar();
+</script>
+</body>
+</html>
