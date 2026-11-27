@@ -27,22 +27,6 @@ def ke_tanggal_ddmmyyyy(seri):
     return pd.to_datetime(seri.astype(str).str.zfill(8), format="%d%m%Y", errors="coerce")
 
 
-def bersihkan_kecamatan(teks):
-    # samakan ejaan kecamatan
-    if pd.isna(teks) or str(teks).strip() in ("", "-"):
-        return "TIDAK DIKETAHUI"
-    t = re.sub(r"\s+", " ", str(teks).upper().strip())
-    if "BUKIT BESTARI" in t:
-        return "BUKIT BESTARI"
-    if "TIMUR" in t and ("TPI" in t or "PINANG" in t):
-        return "TANJUNGPINANG TIMUR"
-    if "BARAT" in t and ("TPI" in t or "PINANG" in t):
-        return "TANJUNGPINANG BARAT"
-    if "KOTA" in t and ("TPI" in t or "PINANG" in t) and "BATAM" not in t:
-        return "TANJUNGPINANG KOTA"
-    return "LUAR TANJUNGPINANG"      # batam, lingga, bintan, dll
-
-
 def jenis_pemilik(kode):
     # nama sudah jadi kode, awalan B = badan usaha, P = perorangan
     return "BADAN USAHA" if re.fullmatch(r"B\d+", str(kode)) else "PERORANGAN"
