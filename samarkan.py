@@ -33,33 +33,7 @@ def kosong(seri):
     return seri.isna() | seri.astype(str).str.fullmatch(r"[\s\-\.]*")
 
 
-def jenis_pemilik(nama):
-    # tebak dari nama: ada kata pt, cv, dst berarti badan usaha
-    t = " " + re.sub(r"[\.,]", " ", str(nama).upper()) + " "
-    t = re.sub(r"\s+", " ", t)
-    kata_badan_usaha = ["PT", "CV", "UD", "PD", "KOPERASI", "KOP", "YAYASAN", "DINAS",
-                        "BADAN", "TBK", "PERSERO", "FIRMA", "PEMKO", "PEMERINTAH"]
-    return "BADAN USAHA" if any(f" {k} " in t for k in kata_badan_usaha) else "PERORANGAN"
 
-
-def awalan(jenis, nilai):
-    # awalan kode per jenis data. pemilik: B = badan usaha, P = perorangan
-    if jenis == "PEMILIK":
-        return "B" if jenis_pemilik(nilai) == "BADAN USAHA" else "P"
-    return {"PLAT": "K", "ALAMAT": "A", "UJI": "U", "CHASIS": "CH", "MESIN": "MS", "KARTU": "KR"}[jenis]
-
-
-def baca_belum():
-    # baris 1 nama kolom, baris 2 sub-judul (P, L, T, sumbu). digabung supaya nama kolom jelas
-    mentah = pd.read_excel(FILE_BELUM, sheet_name="Data", header=None, dtype=object)
-    kolom, grup = [], ""
-    for n, s in zip(mentah.iloc[0], mentah.iloc[1]):
-        if not str(n).startswith("Column"):
-            grup = str(n)
-        kolom.append(f"{grup} {s}" if pd.notna(s) else str(n))
-    df = mentah.iloc[2:].reset_index(drop=True)
-    df.columns = kolom
-    return df
 
 
 def beri_kode(peta, urut, jenis, seri, normalisasi):
